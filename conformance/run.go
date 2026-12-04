@@ -938,7 +938,7 @@ func (r *runner) TestBlobAPIs(parent *results, tdName, tdDesc string, algo diges
 				r.TestSkip(res, err, tdName, stateAPIBlobGetFull)
 				return fmt.Errorf("%.0w%w", errAPITestSkip, err)
 			}
-			if err := r.API.BlobGetReq(r.Config.schemeReg, repo, digests["post cancel"], r.State.Data[tdName], apiExpectStatus(http.StatusNotFound), apiSaveOutput(res.Output)); err != nil {
+			if err := r.API.BlobGetReq(r.Config.schemeReg, repo, digests["post cancel"], r.State.Data[tdName], apiExpectStatus(http.StatusNotFound), apiExpectErrorResponse(), apiSaveOutput(res.Output)); err != nil {
 				r.TestFail(res, err, tdName, stateAPIBlobGetFull)
 				return fmt.Errorf("%.0w%w", errAPITestFail, err)
 			}
@@ -1658,7 +1658,7 @@ func (r *runner) TestManifestErrors(parent *results, repo string) error {
 			}
 			dig := digest.Canonical.FromBytes(b)
 			if err := r.API.ManifestGetReq(r.Config.schemeReg, repo, dig.String(), dig, nil,
-				apiExpectStatus(http.StatusNotFound), apiSaveOutput(res.Output)); err != nil {
+				apiExpectStatus(http.StatusNotFound), apiExpectErrorResponse(), apiSaveOutput(res.Output)); err != nil {
 				r.TestFail(res, err, "", stateAPIManifestGetDigest)
 				return fmt.Errorf("%.0w%w", errAPITestFail, err)
 			}
@@ -1676,7 +1676,7 @@ func (r *runner) TestManifestErrors(parent *results, repo string) error {
 			rnd := rand.Text()
 			tag := fmt.Sprintf("missing-%.20s", strings.ToLower(rnd))
 			if err := r.API.ManifestGetReq(r.Config.schemeReg, repo, tag, digest.Digest(""), nil,
-				apiExpectStatus(http.StatusNotFound), apiSaveOutput(res.Output)); err != nil {
+				apiExpectStatus(http.StatusNotFound), apiExpectErrorResponse(), apiSaveOutput(res.Output)); err != nil {
 				r.TestFail(res, err, "", stateAPIManifestGetTag)
 				return fmt.Errorf("%.0w%w", errAPITestFail, err)
 			}
@@ -1731,7 +1731,7 @@ func (r *runner) TestManifestErrors(parent *results, repo string) error {
 				return fmt.Errorf("%.0w%w", errAPITestSkip, err)
 			}
 			if err := r.API.ManifestGetReq(r.Config.schemeReg, repo, "sha256:baddigeststring", manDig, r.State.Data[tdName],
-				apiExpectStatus(http.StatusNotFound, http.StatusBadRequest), apiSaveOutput(res.Output)); err != nil {
+				apiExpectStatus(http.StatusNotFound, http.StatusBadRequest), apiExpectErrorResponse(), apiSaveOutput(res.Output)); err != nil {
 				r.TestFail(res, err, tdName, stateAPIManifestGetDigest)
 				return fmt.Errorf("%.0w%w", errAPITestFail, err)
 			}
