@@ -1,4 +1,7 @@
-EPOCH_TEST_COMMIT	:= 91d6d8466e68f1efff7977b63ad6f48e72245e05
+# base revision for validating commits locally; in GitHub Actions git-validation
+# determines the commit range from the triggering event (e.g. only the PR commits)
+GIT_VALIDATION_BASE	?= origin/main
+GIT_VALIDATION_VERSION	?= v1.3.0
 CURRENT_COMMIT	:= $(shell git log --format="%H" -n 1)
 CONFORMANCE_VERSION ?= $(CURRENT_COMMIT)
 
@@ -45,13 +48,16 @@ FIGURE_FILES	:=
 
 test: .gitvalidation check-license
 
-# When this is running in GitHub, it will only check the GitHub commit range
+# In GitHub Actions, git-validation (>= v1.3.0) checks only the commits of the
+# triggering event (the pull request, merge group, or push). This requires the
+# full git history (actions/checkout with fetch-depth: 0).
+# Locally, it checks the commits on this branch that are not in $(GIT_VALIDATION_BASE).
 .gitvalidation:
 	@command -v git-validation >/dev/null 2>/dev/null || (echo "ERROR: git-validation not found. Consider 'make install.tools' target" && false)
-ifdef GITHUB_SHA
-	git-validation -q -run DCO,short-subject,dangling-whitespace -range $(GITHUB_SHA)..HEAD
+ifeq "$(GITHUB_ACTIONS)" "true"
+	git-validation -v -run DCO,short-subject,dangling-whitespace
 else
-	git-validation -v -run DCO,short-subject,dangling-whitespace -range $(EPOCH_TEST_COMMIT)..HEAD
+	git-validation -v -run DCO,short-subject,dangling-whitespace -range $(GIT_VALIDATION_BASE)..HEAD
 endif
 
 docs: $(OUTPUT_DIRNAME)/$(DOC_FILENAME).pdf $(OUTPUT_DIRNAME)/$(DOC_FILENAME).html
@@ -80,7 +86,7 @@ header.html: .tool/genheader.go specs-go/version.go
 install.tools: .install.gitvalidation
 
 .install.gitvalidation:
-	go install github.com/vbatts/git-validation@latest
+	go install github.com/vbatts/git-validation@$(GIT_VALIDATION_VERSION)
 
 .PHONY: check-license
 check-license: ## check license headers in source files
