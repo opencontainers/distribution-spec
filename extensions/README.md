@@ -17,7 +17,7 @@ _notice_: All new `/extensions/_<extention>.md` docs MUST be added to this table
 | Extension           | Summary                                                                                                           |
 |:--------------------|:------------------------------------------------------------------------------------------------------------------|
 | [`_oci`](./_oci.md) | Extensions discovering extensions on registry server                                                              |
-| `_catalog`          | Reserved prior extension                                                                                          |
+| [`_catalog`](./_catalog.md) | Listing the repositories on a registry server                                                                     |
 | `_chainguard`       | Used by [Chainguard](https://edu.chainguard.dev/chainguard/chainguard-images/features/using-the-tag-history-api/) |
 | `_docker`           | Used by Docker Hub                                                                                                |
 
