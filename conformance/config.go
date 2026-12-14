@@ -51,6 +51,7 @@ type config struct {
 	LogWriter  io.Writer    `yaml:"-"`                                              // writer used for logging, defaults to os.Stderr
 	FilterTest string       `conformance:"FILTER_TEST" yaml:"filterTest,omitempty"` // only run tests with a given name prefix
 	APIs       configAPI    `conformance:"API" yaml:"apis"`                         // API tests to run
+	Extensions configExt    `conformance:"EXTENSIONS" yaml:"extensions"`            // optional extensions to test
 	Data       configData   `conformance:"DATA" yaml:"data"`                        // data types to test
 	ROData     configROData `conformance:"RO_DATA" yaml:"roData"`                   // read-only data for registries that do not support push methods
 	ResultsDir string       `conformance:"RESULTS_DIR" yaml:"resultsDir"`           // directory to write results
@@ -97,6 +98,12 @@ type configTags struct {
 	Atomic bool `conformance:"ATOMIC" yaml:"atomic"`
 	Delete bool `conformance:"DELETE" yaml:"delete"`
 	List   bool `conformance:"LIST" yaml:"list"`
+}
+
+// configExt has an entry for each extension in the extensions directory that has conformance tests.
+// Extensions are optional, so every entry defaults to false, regardless of the spec version.
+type configExt struct {
+	Catalog bool `conformance:"CATALOG" yaml:"catalog"` // _catalog, list the repositories on a registry
 }
 
 type configData struct {

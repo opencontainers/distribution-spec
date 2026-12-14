@@ -689,7 +689,17 @@ func (r *runner) Report(w io.Writer) {
 	}
 
 	_, _ = fmt.Fprintf(w, "API conformance:\n")
-	for i := range stateAPIMax {
+	for i := range stateExtCatalog {
+		pad := ""
+		if len(i.String()) < padWidth {
+			pad = strings.Repeat(".", padWidth-len(i.String()))
+		}
+		_, _ = fmt.Fprintf(w, "  %s%s: %10s\n", i.String(), pad, r.State.APIStatus[i].String())
+	}
+	_, _ = fmt.Fprintf(w, "\n")
+
+	_, _ = fmt.Fprintf(w, "Extension conformance:\n")
+	for i := stateExtCatalog; i < stateAPIMax; i++ {
 		pad := ""
 		if len(i.String()) < padWidth {
 			pad = strings.Repeat(".", padWidth-len(i.String()))
@@ -806,13 +816,22 @@ func (r *runner) ReportHTML(w io.Writer) error {
 
 func (r *runner) ReportResultsYAML(w io.Writer) error {
 	results := struct {
-		Config config                  `yaml:"config"`
-		APIs   map[stateAPIType]status `yaml:"apis"`
-		Data   map[string]status       `yaml:"data"`
+		Config     config                  `yaml:"config"`
+		APIs       map[stateAPIType]status `yaml:"apis"`
+		Extensions map[stateAPIType]status `yaml:"extensions"`
+		Data       map[string]status       `yaml:"data"`
 	}{
-		Config: r.Config.Redact(),
-		APIs:   r.State.APIStatus,
-		Data:   map[string]status{},
+		Config:     r.Config.Redact(),
+		APIs:       map[stateAPIType]status{},
+		Extensions: map[stateAPIType]status{},
+		Data:       map[string]status{},
+	}
+	for k, v := range r.State.APIStatus {
+		if k.IsExtension() {
+			results.Extensions[k] = v
+		} else {
+			results.APIs[k] = v
+		}
 	}
 	for k, v := range r.State.DataStatus {
 		results.Data[r.State.Data[k].name] = v
@@ -899,6 +918,12 @@ func (r *runner) TestAll() error {
 
 	// various manifest error conditions
 	err = r.TestManifestErrors(r.Results, repo)
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	// optional extensions
+	err = r.TestExtensions(r.Results, repo, repo2)
 	if err != nil {
 		errs = append(errs, err)
 	}
@@ -2445,6 +2470,10 @@ func (r *runner) APIRequire(apis ...stateAPIType) error {
 			}
 		case stateAPIReferrers:
 			if !r.Config.APIs.Referrer {
+				configDisabled = true
+			}
+		case stateExtCatalog:
+			if !r.Config.Extensions.Catalog {
 				configDisabled = true
 			}
 		default:
