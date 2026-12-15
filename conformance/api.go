@@ -968,6 +968,7 @@ func (a *api) ManifestPut(registry, repo, ref string, dig digest.Digest, td *tes
 	if flags["ExpectBadDigest"] {
 		putOpts = append([]apiDoOpt{
 			apiExpectStatus(http.StatusBadRequest),
+			apiExpectErrorResponse(),
 		}, putOpts...)
 	} else {
 		putOpts = append([]apiDoOpt{
@@ -1300,6 +1301,59 @@ func apiExpectStatus(statusCodes ...int) apiDoOpt {
 				return nil
 			}
 			return fmt.Errorf("unexpected status code, expected one of %v, received %d", statusCodes, resp.StatusCode)
+		},
+	}
+}
+
+// errorCodes are the error codes from the spec, including the legacy Docker codes.
+var errorCodes = []string{
+	"BLOB_UNKNOWN",
+	"BLOB_UPLOAD_INVALID",
+	"BLOB_UPLOAD_UNKNOWN",
+	"DIGEST_INVALID",
+	"MANIFEST_BLOB_UNKNOWN",
+	"MANIFEST_INVALID",
+	"MANIFEST_UNKNOWN",
+	"NAME_INVALID",
+	"NAME_UNKNOWN",
+	"SIZE_INVALID",
+	"UNAUTHORIZED",
+	"DENIED",
+	"UNSUPPORTED",
+	"TOOMANYREQUESTS",
+	"TAG_INVALID",
+	"MANIFEST_UNVERIFIED",
+}
+
+// apiExpectErrorResponse verifies a JSON body on a 4xx response is an error response.
+func apiExpectErrorResponse() apiDoOpt {
+	return apiDoOpt{
+		respFn: func(resp *http.Response) error {
+			if resp.StatusCode < 400 || resp.StatusCode >= 500 {
+				return nil
+			}
+			body, err := cloneBodyResp(resp)
+			if err != nil {
+				return fmt.Errorf("failed to read body: %w", err)
+			}
+			if !json.Valid(body) {
+				return nil
+			}
+			// specs.ErrorInfo.Detail is a string, but detail may be any JSON
+			errResp := struct {
+				Errors []struct {
+					Code string `json:"code"`
+				} `json:"errors"`
+			}{}
+			if err := json.Unmarshal(body, &errResp); err != nil || len(errResp.Errors) == 0 {
+				return fmt.Errorf("JSON error response must contain a list of errors, received %s", strings.TrimSpace(string(body)))
+			}
+			for _, e := range errResp.Errors {
+				if !slices.Contains(errorCodes, e.Code) {
+					return fmt.Errorf("error response contains an unknown code %q", e.Code)
+				}
+			}
+			return nil
 		},
 	}
 }
