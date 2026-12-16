@@ -913,13 +913,13 @@ func (r *runner) TestAll() error {
 
 func (r *runner) TestBlobAPIs(parent *results, tdName, tdDesc string, algo digest.Algorithm, repo, repo2 string) error {
 	return r.ChildRun(algo.String()+" blobs", parent, func(r *runner, res *results) error {
+		r.State.Data[tdName] = newTestData(tdDesc)
+		r.State.DataStatus[tdName] = statusUnknown
 		if err := r.APIRequire(stateAPIBlobPush); err != nil {
 			r.TestSkip(res, err, tdName, stateAPIBlobPush)
 			return fmt.Errorf("%.0w%w", errAPITestSkip, err)
 		}
 		errs := []error{}
-		r.State.Data[tdName] = newTestData(tdDesc)
-		r.State.DataStatus[tdName] = statusUnknown
 		digests := map[string]digest.Digest{}
 		if _, ok := blobAPIsTestedByAlgo[algo]; !ok {
 			blobAPIsTestedByAlgo[algo] = &[stateAPIMax]bool{}
