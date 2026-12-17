@@ -64,8 +64,14 @@ const (
 	stateAPIManifestDeleteAtomic
 	stateAPIReferrers
 	stateAPIPing
-	stateAPIMax // number of APIs for iterating
+	stateExtCatalog // extensions are listed after all other APIs
+	stateAPIMax     // number of APIs for iterating
 )
+
+// IsExtension is true for APIs defined by an extension rather than the distribution-spec itself.
+func (a stateAPIType) IsExtension() bool {
+	return a >= stateExtCatalog && a < stateAPIMax
+}
 
 func (a stateAPIType) String() string {
 	switch a {
@@ -127,6 +133,8 @@ func (a stateAPIType) String() string {
 		return "Referrers"
 	case stateAPIPing:
 		return "Ping"
+	case stateExtCatalog:
+		return "_catalog"
 	}
 }
 
@@ -198,6 +206,8 @@ func (a *stateAPIType) UnmarshalText(b []byte) error {
 		*a = stateAPIReferrers
 	case "Ping":
 		*a = stateAPIPing
+	case "_catalog":
+		*a = stateExtCatalog
 	}
 	return nil
 }

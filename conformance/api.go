@@ -1473,7 +1473,11 @@ func authCacheKey(req http.Request) (string, error) {
 	// auth cache key is the host, repo, and method, joined with a colon separator
 	host := req.URL.Host
 	repo := ""
-	if req.URL.Path != "/v2/" {
+	if ext, ok := strings.CutPrefix(req.URL.Path, "/v2/_"); ok {
+		// registry-level extensions do not have a repo, the leading underscore prevents a conflict with repo names
+		ext, _, _ = strings.Cut(ext, "/")
+		repo = "_" + ext
+	} else if req.URL.Path != "/v2/" {
 		pathMatch := reRepo.FindStringSubmatch(req.URL.Path)
 		if len(pathMatch) < 2 {
 			return "", fmt.Errorf("could not extract repo from path")

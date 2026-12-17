@@ -137,6 +137,7 @@ conformance-ci-zot: $(OUTPUT_DIRNAME)/conformance
 		export OCI_REPO1="myorg/myrepo" && \
 		export OCI_REPO2="myorg/myrepo2" && \
 		export OCI_RESULTS_DIR="." && \
+		export OCI_EXTENSIONS_CATALOG=true && \
 		$(shell pwd)/$(OUTPUT_DIRNAME)/conformance
 
 clean-ci:

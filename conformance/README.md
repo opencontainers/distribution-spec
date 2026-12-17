@@ -48,6 +48,9 @@ export OCI_API_TAGS_DELETE=true
 export OCI_API_TAGS_LIST=true
 export OCI_API_REFERRER=true
 
+# Extensions are optional and are only tested when enabled, see Extensions below
+export OCI_EXTENSIONS_CATALOG=false # list repositories with the _catalog extension
+
 # Data settings are used to generate a variety of OCI content
 export OCI_DATA_IMAGE=true # note, this must be left enabled for any tests to run
 export OCI_DATA_INDEX=true
@@ -114,6 +117,8 @@ apis:
     delete: true
     list: true
   referrer: true
+extensions:
+  catalog: false
 data:
   image: true
   index: true
@@ -136,6 +141,30 @@ roData:
   blobs: []
   referrers: []
 ```
+
+## Extensions
+
+Tests are available for some of the [extensions](../extensions/README.md) to the distribution-spec.
+Since registries are not required to support any extension, these tests are disabled by default for every `OCI_VERSION`.
+When an extension is enabled, any failure is included in the overall result.
+The test is skipped if the registry does not support the extension.
+
+| Extension                               | Setting                  | Tests                                                               |
+|-----------------------------------------|--------------------------|---------------------------------------------------------------------|
+| [`_catalog`](../extensions/_catalog.md) | `OCI_EXTENSIONS_CATALOG` | Listing repositories, pagination, and the `n` and `last` parameters |
+
+Only the requirements of an extension are tested.
+For example, registries choose which repositories to include in `_catalog`, so a missing repository is not a failure.
+The `_catalog` pagination tests need at least two repositories, so an image is pushed to both `OCI_REPO1` and `OCI_REPO2`, unless `OCI_API_PUSH=false` is set.
+
+Results are reported separately from the distribution-spec APIs, under `extensions` in `results.yaml`, and as `extensions/_<extension>` in the test names.
+
+To add tests for another extension:
+
+1. Add a setting, that defaults to `false`, to `configExt` in `config.go`.
+1. Add a `stateExt` value after the existing extensions in `state.go`, and the matching check to `APIRequire` in `run.go`.
+1. Add the tests to `ext_<extension>.go`, and call them from `TestExtensions` in `ext.go`.
+1. Add the extension to this section.
 
 ## Running the Test
 
@@ -212,6 +241,6 @@ You can also add a badge pointing to list of runs for this action using the foll
 A summary of the test is output to the screen along with any logging.
 The results directory (`results` by default) is populated with the following files:
 
-- `result.yaml`: YAML parsable results of the API and data tests, including the redacted configuration.
+- `result.yaml`: YAML parsable results of the API, extension, and data tests, including the redacted configuration.
 - `report.html`: Full report of the test, including redacted output of each request and response.
 - `junit.xml`: JUnit report.
