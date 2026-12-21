@@ -84,6 +84,7 @@ type configBlobs struct {
 	DigestHeader   bool `conformance:"DIGEST_HEADER" yaml:"digestHeader"`
 	MountAnonymous bool `conformance:"MOUNT_ANONYMOUS" yaml:"mountAnonymous"`
 	UploadCancel   bool `conformance:"UPLOAD_CANCEL" yaml:"uploadCancel"`
+	RangeRequests  bool `conformance:"RANGE_REQUESTS" yaml:"rangeRequests"`
 }
 
 type configManifests struct {
