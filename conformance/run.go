@@ -2216,13 +2216,32 @@ func (r *runner) TestReferrers(parent *results, tdName string, repo string) erro
 			if err == nil {
 				for _, goal := range referrerGoal {
 					if !slices.ContainsFunc(referrerResp.Manifests, func(resp image.Descriptor) bool {
-						return resp.Digest == goal.Digest &&
-							resp.MediaType == goal.MediaType &&
-							resp.Size == goal.Size &&
-							resp.ArtifactType == goal.ArtifactType &&
-							mapContainsAll(resp.Annotations, goal.Annotations)
+						if resp.Digest != goal.Digest {
+							return false
+						}
+						if resp.MediaType != goal.MediaType {
+							fmt.Printf("goal: %+v\n", goal)
+							fmt.Printf("resp:                   %+v\n", resp)
+							fmt.Printf("media type mismatch in matching digest\n")
+							return false
+						}
+						if resp.Size != goal.Size {
+							fmt.Printf("goal: %+v\n", goal)
+							fmt.Printf("resp:                   %+v\n", resp)
+							fmt.Printf("size mismatch\n")
+							return false
+						}
+						if !mapContainsAll(resp.Annotations, goal.Annotations) {
+							fmt.Printf("goal: %+v\n", goal)
+							fmt.Printf("resp:                   %+v\n", resp)
+							fmt.Printf("annotations mismatch\n")
+							return false
+						}
+
+						return true
 					}) {
-						errs = append(errs, fmt.Errorf("entry missing from referrers list, subject %s, referrer %+v%.0w", subj, goal, errAPITestFail))
+						e := fmt.Errorf("entry missing from referrers list, subject %s, referrer %+v%.0w", subj, goal, errAPITestFail)
+						errs = append(errs, e)
 					}
 				}
 			}
@@ -2252,13 +2271,38 @@ func (r *runner) TestReferrers(parent *results, tdName string, repo string) erro
 					}
 					for _, goal := range referrerGoal {
 						if (!filtersApplied || goal.ArtifactType == referrerAT) && !slices.ContainsFunc(referrerResp.Manifests, func(resp image.Descriptor) bool {
-							return resp.Digest == goal.Digest &&
-								resp.MediaType == goal.MediaType &&
-								resp.Size == goal.Size &&
-								resp.ArtifactType == goal.ArtifactType &&
-								mapContainsAll(resp.Annotations, goal.Annotations)
+							if resp.Digest != goal.Digest {
+								return false
+							}
+							if resp.MediaType != goal.MediaType {
+								fmt.Printf("goal: %+v\n", goal)
+								fmt.Printf("resp: %+v\n", resp)
+								fmt.Printf("media type mismatch in matching digest\n")
+								return false
+							}
+							if resp.Size != goal.Size {
+								fmt.Printf("goal: %+v\n", goal)
+								fmt.Printf("resp: %+v\n", resp)
+								fmt.Printf("size mismatch\n")
+								return false
+							}
+							if resp.ArtifactType != goal.ArtifactType {
+								fmt.Printf("goal: %+v\n", goal)
+								fmt.Printf("resp: %+v\n", resp)
+								fmt.Printf("artifact type mismatch\n")
+								return false
+							}
+							if !mapContainsAll(resp.Annotations, goal.Annotations) {
+								fmt.Printf("goal: %+v\n", goal)
+								fmt.Printf("resp: %+v\n", resp)
+								fmt.Printf("annotations mismatch\n")
+								return false
+							}
+
+							return true
 						}) {
-							errs = append(errs, fmt.Errorf("entry missing from referrers list, subject %s, referrer %+v%.0w", subj, goal, errAPITestFail))
+							e := fmt.Errorf("entry missing from referrers list, subject %s, referrer %+v%.0w", subj, goal, errAPITestFail)
+							errs = append(errs, e)
 						}
 					}
 					if filtersApplied {
