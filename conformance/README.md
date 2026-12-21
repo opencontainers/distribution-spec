@@ -39,6 +39,7 @@ export OCI_API_BLOBS_DELETE=true
 export OCI_API_BLOBS_DIGEST_HEADER=false # whether Docker-Content-Digest header is required
 export OCI_API_BLOBS_MOUNT_ANONYMOUS=true # attempt to mount a blob without a source repository
 export OCI_API_BLOBS_UPLOAD_CANCEL=false # cancel a running upload
+export OCI_API_BLOBS_RANGE_REQUESTS=false # forces testing range requests (ie, don't allow registry to fall back to full blob GET)
 export OCI_API_MANIFESTS_ATOMIC=true # whether manifest delete operations should be immediate
 export OCI_API_MANIFESTS_DELETE=true
 export OCI_API_MANIFESTS_DIGEST_HEADER=false # whether Docker-Content-Digest header is required
@@ -104,6 +105,7 @@ apis:
     digestHeader: false
     mountAnonymous: true
     uploadCancel: false
+    rangeRequests: false
   manifests:
     atomic: true
     delete: true

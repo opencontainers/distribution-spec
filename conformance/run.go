@@ -1214,16 +1214,26 @@ func (r *runner) TestBlobAPIs(parent *results, tdName, tdDesc string, algo diges
 			for _, rt := range rangeTests {
 				err := r.ChildRun(rt.name, res, func(r *runner, res *results) error {
 					var status int
-					rangeOpts := []apiDoOpt{
-						apiSaveOutput(res.Output),
-						apiWithAnd(rt.reqOpts),
-						apiWithOr(rt.respOpts,
-							[]apiDoOpt{ // if rt.opts fails, it may fall back to a standard blob pull
-								apiExpectStatus(http.StatusOK),
-								apiExpectHeader("Content-Length", blobLenStr),
-								apiExpectBody(blobBody),
-								apiReturnStatus(&status),
-							}),
+					var rangeOpts []apiDoOpt
+					if r.Config.APIs.Blobs.RangeRequests {
+						rangeOpts = []apiDoOpt{
+							apiSaveOutput(res.Output),
+							apiWithAnd(rt.reqOpts),
+							apiWithAnd(rt.respOpts),
+						}
+					} else {
+						rangeOpts = []apiDoOpt{
+							apiSaveOutput(res.Output),
+							apiWithAnd(rt.reqOpts),
+							apiWithAnd(
+								// if rt.opts fails, it may fall back to a standard blob pull
+								[]apiDoOpt{
+									apiExpectStatus(http.StatusOK),
+									apiExpectHeader("Content-Length", blobLenStr),
+									apiExpectBody(blobBody),
+									apiReturnStatus(&status),
+								}),
+						}
 					}
 					if err := r.API.BlobGetReq(r.Config.schemeReg, repo, dig, r.State.Data[tdName], rangeOpts...); err != nil {
 						r.TestFail(res, err, tdName, stateAPIBlobGetRange)
